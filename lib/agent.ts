@@ -3,7 +3,7 @@ import { streamChat, type StreamProgress } from './llm';
 import { ACTION_TOOLS, executeTool, getToolDefs } from './tools';
 import type { ChatMessage, ModelConfig, Settings, ToolCall, ToolStatus } from './types';
 
-const MAX_STEPS = 25;
+const MAX_STEPS = 100;
 /** 历史里只保留最近几张截图，旧截图替换成文字，避免每次请求都重复上传 */
 const KEEP_IMAGES = 1;
 
