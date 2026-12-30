@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI 浏览器助手 · 交互讲解</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6f8;
+    --surface: #fff;
+    --ink: #1c2128;
+    --muted: #5c6770;
+    --faint: #8b949e;
+    --line: #d8dee4;
+    --accent: #1f6feb;
+    --accent-soft: #ddf4ff;
+    --ok: #1a7f37;
+    --warn: #9a6700;
+    --warn-bg: #fff8c5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 15px/1.65 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  button, select { font: inherit; }
+  a { color: var(--accent); }
+
+  .app { display: grid; grid-template-columns: 232px 1fr; height: 100%; }
+  nav {
+    background: #161b22;
+    color: #e6edf3;
+    padding: 20px 14px;
+    overflow: auto;
+  }
+  nav h1 { font-size: 16px; margin: 0 0 4px; }
+  nav p { margin: 0 0 16px; color: #8b949e; font-size: 12px; }
+  nav button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    color: #c9d1d9;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  nav button.active, nav button:hover { background: #21262d; color: #fff; }
+  nav .play {
+    margin-top: 18px;
+    background: var(--accent);
+    color: #fff;
+    text-align: center;
+  }
+
+  main { overflow: auto; padding: 28px 36px 80px; }
+  section { display: none; max-width: 880px; }
+  section.on { display: block; }
+  h2 { margin: 0 0 8px; font-size: 26px; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 13px; }
+
+  .arch { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; align-items: start; }
+  .nodes { display: flex; flex-direction: column; gap: 8px; }
+  .node {
+    text-align: left;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+  }
+  .node strong { display: block; }
+  .node span { color: var(--faint); font-size: 12px; }
+  .node.on { border-color: var(--accent); background: var(--accent-soft); }
+  .detail {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+    min-height: 220px;
+  }
+  .detail h3 { margin: 0 0 8px; }
+  .detail p { margin: 0 0 8px; }
+  code, .file { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; }
+
+  .loop { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .step-pill {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 999px;
+    padding: 4px 10px;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .step-pill.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .stage {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+    min-height: 180px;
+  }
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  .row button, .toolbar button {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  .row button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; }
+  th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 10px; vertical-align: top; font-size: 13px; }
+  th { background: #f6f8fa; }
+
+  .files { display: grid; grid-template-columns: 280px 1fr; gap: 12px; }
+  .file-list { display: flex; flex-direction: column; gap: 4px; max-height: 520px; overflow: auto; }
+  .file-list button {
+    text-align: left;
+    border: 0;
+    background: transparent;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .file-list button.on, .file-list button:hover { background: var(--accent-soft); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabs button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  .caption {
+    display: none;
+    position: fixed;
+    left: 248px; right: 16px; bottom: 16px;
+    background: rgba(22, 27, 34, 0.92);
+    color: #fff;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 16px;
+  }
+  body.playing .caption { display: block; }
+  body.playing main { padding-bottom: 110px; }
+  .note { background: var(--warn-bg); border-radius: 8px; padding: 8px 12px; color: var(--warn); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav>
+    <h1>AI 浏览器助手</h1>
+    <p>对着源码讲一遍。点左边切换，或点下面自动播放。</p>
+    <button data-go="overview" class="active">1. 它是什么</button>
+    <button data-go="arch">2. 四块怎么配合</button>
+    <button data-go="agent">3. 一次提问怎么走完</button>
+    <button data-go="tools">4. 工具：读网页和操作网页</button>
+    <button data-go="input">5. 划词、@ 和文件</button>
+    <button data-go="ui">6. 滚动、主题和设置</button>
+    <button data-go="map">7. 源码地图</button>
+    <button class="play" id="play">自动播放讲解</button>
+  </nav>
+  <main id="main">
+    <section id="overview" class="on">
+      <h2>侧边栏里的助手，模型你自己选</h2>
+      <p class="lead">用法接近 Kimi 浏览器插件：右边聊天，能搜网页、读页面、点按钮。差别是模型不绑在一家，只要兼容 OpenAI 的 <span class="file">/chat/completions</span> 就能接。</p>
+      <div class="cards">
+        <div class="card"><h3>对话</h3><p>流式输出、Markdown、思考过程。历史自动存在本机。</p></div>
+        <div class="card"><h3>看网页</h3><p>搜索、后台打开、读正文。打开的页面进青色的 AI 分组。</p></div>
+        <div class="card"><h3>操作网页</h3><p>列出按钮和输入框，点击、打字、按键、滚动、截图。</p></div>
+        <div class="card"><h3>把内容带进来</h3><p>划词、@ 标签页、粘贴图片、附加 PDF 和 Office 文件。</p></div>
+      </div>
+    </section>
+
+    <section id="arch">
+      <h2>四块怎么配合</h2>
+      <p class="lead">点左边的方块。Agent 循环故意放在侧边栏页面里，不放在后台，这样流式文字不用在两个进程之间传来传去。</p>
+      <div class="arch">
+        <div class="nodes" id="nodes"></div>
+        <div class="detail" id="arch-detail"></div>
+      </div>
+    </section>
+
+    <section id="agent">
+      <h2>一次提问怎么走完</h2>
+      <p class="lead">侧边栏里的循环：问模型，模型要工具就执行，把结果塞回去，再问。最多 25 轮。</p>
+      <div class="loop" id="pills"></div>
+      <div class="stage" id="stage"></div>
+      <div class="row">
+        <button id="prev">上一步</button>
+        <button id="next" class="primary">下一步</button>
+      </div>
+    </section>
+
+    <section id="tools">
+      <h2>读网页不用黄条，动手才调试</h2>
+      <p class="lead">浏览器顶部的“已开始调试此浏览器”只有在点击、输入、按键、截图时才会出现。任务结束就断开。</p>
+      <table>
+        <thead><tr><th>工具</th><th>用什么</th><th>会不会出黄条</th></tr></thead>
+        <tbody>
+          <tr><td>web_search / open_page / read_page / list_tabs</td><td>标签页 + 注入脚本读正文</td><td>不会</td></tr>
+          <tr><td>list_elements / scroll</td><td>注入脚本。滚动不用调试接口，因为后台标签页不吃滚轮事件</td><td>不会</td></tr>
+          <tr><td>click / type_text / press_key</td><td>调试协议发出真实点击和输入，网页里 isTrusted 为 true</td><td>会，默认先问你</td></tr>
+          <tr><td>screenshot</td><td>调试协议截当前可视区域，只有勾了“支持图片”的模型才看得到</td><td>会</td></tr>
+        </tbody>
+      </table>
+      <p class="note">元素先编号：list_elements 给按钮、链接、输入框打上 data-ai-el，模型用编号说要点哪一个。点完页面可能变了，编号作废，要重新列一次。</p>
+    </section>
+
+    <section id="input">
+      <h2>划词、@ 标签页、图片和文件</h2>
+      <div class="tabs" id="flow-tabs"></div>
+      <div class="stage" id="flow"></div>
+    </section>
+
+    <section id="ui">
+      <h2>输出时别抢你的滚动条</h2>
+      <div class="cards">
+        <div class="card"><h3>贴底才跟着走</h3><p>滚动条在最底下（大约 3 像素内），新字出来才自动往下滚，而且是在绘制之前滚，避免闪一下再跳。</p></div>
+        <div class="card"><h3>你往上翻就停</h3><p>滚轮、拖滚动条、键盘往上，页面停在你看的位置。内容还在下面继续写。</p></div>
+        <div class="card"><h3>回到底部</h3><p>自己滚回去就恢复跟随。往上翻时右下角有个圆形按钮。发新消息、打开历史、新建对话会强制回到底部。</p></div>
+        <div class="card"><h3>设置页</h3><p>主题（跟随系统 / 浅色 / 深色）、缩放 80%–150%、划词黑名单、快捷键入口。DeepSeek、Kimi、OpenRouter 可以查余额。</p></div>
+      </div>
+    </section>
+
+    <section id="map">
+      <h2>源码地图</h2>
+      <p class="lead">点一个文件看它负责什么。逻辑都在 <span class="file">lib/</span>，界面在 <span class="file">entrypoints/sidepanel/</span>。</p>
+      <div class="files">
+        <div class="file-list" id="file-list"></div>
+        <div class="detail" id="file-detail"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="caption" id="caption"></div>
+<script>
+const ARCH = [
+  ["网页里的工具栏", "selection.content.ts", "选中文字后在 Shadow DOM 里画出“翻译 / 解释 / 问问 AI”。网页的样式影响不到它。点按钮后发消息给后台。"],
+  ["后台脚本", "background.ts", "只做两件事：点扩展图标时打开侧边栏；收到划词点击后立刻调用 sidePanel.open（前面不能 await），再把选中文字写进 storage.session。"],
+  ["侧边栏", "sidepanel/App.tsx", "聊天界面，并且就在这个页面里跑 Agent 循环。它自己就能调标签页、注入脚本、调试接口，也能跨域请求模型。关掉侧边栏，正在跑的任务会停。"],
+  ["模型接口", "lib/llm.ts", "只实现一种协议：POST {baseUrl}/chat/completions，stream 打开。把分片到达的工具调用拼起来，同时认 reasoning_content 和 reasoning。"],
+  ["网页本身", "tools.ts / browserControl.ts", "读正文用注入脚本。点击和输入用调试协议，产生的事件 isTrusted 为 true，React、Vue 的输入框也能收到。"]
+];
+
+const STEPS = [
+  ["带上上下文", "系统提示里有当前时间、你正在看的页面标题和 tab_id，以及工具用法。网页内容被声明成不可信的数据。"],
+  ["流式问模型", "侧边栏把历史消息发给 /chat/completions。文字一边到一边画出来。思考过程单独收着，界面上可以展开。"],
+  ["模型直接回答", "没有 tool_calls 就结束这一轮，断开调试连接。黄条如果出现过，这时消失。"],
+  ["要不要审批", "默认只有点击、输入、按键要你点允许。搜索和读取自动执行。也可以改成全部审批或全部自动。"],
+  ["执行工具", "搜索会打开搜索页并抽出前几条真实链接。读页面最多一万五千字。点按钮之前先按编号找到元素中心。"],
+  ["结果交回去", "工具结果作为 role=tool 的消息追加。截图不能放在 tool 消息里，紧跟着用一条带图片的用户消息发出去。然后回到第 2 步。"],
+  ["被打断也能续", "停掉或关掉侧边栏时，没跑完的工具记成“已中断”。下次再问之前会补一条结果，否则接口会报 400。"]
+];
+
+const FLOWS = {
+  "划词": "选中文字后，工具栏放在封闭的 Shadow DOM 里。点“问问 AI”时，后台在同一次点击里同步打开侧边栏，选中文字经 storage.session 转交。侧边栏可能还没加载完，所以不直接发消息。翻译和解释会直接发出去。",
+  "@ 标签页": "输入框里在行首或空格后打 @，列出当前窗口的标签页。选中的页先显示成卡片，发送时再读正文，最多 5 个、合计约 3 万字。消息里带 tab_id，模型之后还能用工具去点那个页面。",
+  "图片": "粘贴、拖入或点回形针。长边超过 2048 或大于 1.5 MB 会缩小成 JPEG。发给模型的格式和截图一样。模型没勾“支持图片输入”时，发送会被拦住，图片还留在输入框上。",
+  "文件": "PDF、Word、PPT、Excel 和代码文本在本地抽成文字，不把原文件上传。因为各家对文件的接口不一样，抽成文字后换任何模型都能用。扫描版 PDF 抽不出字，卡片上会标明。"
+};
+
+const FILES = [
+  ["entrypoints/background.ts", "打开侧边栏，转发划词引用。"],
+  ["entrypoints/selection.content.ts", "注入所有网页的划词工具栏。"],
+  ["entrypoints/sidepanel/App.tsx", "聊天界面、发送、自动滚动、接收划词和 @。"],
+  ["entrypoints/sidepanel/Settings.tsx", "模型、主题、缩放、审批、划词黑名单、余额。"],
+  ["entrypoints/sidepanel/History.tsx", "历史列表：打开、搜索、删除、清空。"],
+  ["entrypoints/sidepanel/ModelPicker.tsx", "输入框旁的模型弹层和思考强度。"],
+  ["lib/agent.ts", "Agent 循环、审批、系统提示、截图精简、结束时断开调试。"],
+  ["lib/llm.ts", "流式 SSE、工具调用拼接、去掉只给界面用的字段。"],
+  ["lib/tools.ts", "工具定义；搜索、打开、读取、列出标签页。"],
+  ["lib/browserControl.ts", "元素编号、点击、输入、按键、滚动、截图。"],
+  ["lib/debugger.ts", "按需连接调试，处理用户点黄条上的取消。"],
+  ["lib/thinking.ts", "把“低 / 高 / 关闭”换成各家不同的请求参数。"],
+  ["lib/history.ts", "每个对话一个 conv:id，列表在 conv:index，最多 200 条。"],
+  ["lib/files.ts", "PDF、Office、文本的本地抽字。"],
+  ["lib/images.ts", "图片压缩成 data URL。"],
+  ["lib/theme.ts", "浅色、深色、跟随系统。渲染前就套上，避免闪白。"],
+  ["lib/quote.ts", "划词引用怎么拼进提示词。"],
+  ["lib/mentions.ts", "识别 @，发送时读取标签页。"],
+  ["wxt.config.ts", "扩展名、权限，以及把 pdf.js 的中文字符表打进安装包。"]
+];
+
+const $ = (s) => document.querySelector(s);
+function show(id) {
+  document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === id));
+  document.querySelectorAll("nav button[data-go]").forEach((b) => b.classList.toggle("active", b.dataset.go === id));
+  $("#main").scrollTop = 0;
+}
+document.querySelectorAll("nav button[data-go]").forEach((b) => b.onclick = () => show(b.dataset.go));
+
+const nodes = $("#nodes");
+const archDetail = $("#arch-detail");
+ARCH.forEach((item, i) => {
+  const b = document.createElement("button");
+  b.className = "node" + (i === 2 ? " on" : "");
+  b.innerHTML = "<strong>" + item[0] + "</strong><span>" + item[1] + "</span>";
+  b.onclick = () => {
+    nodes.querySelectorAll(".node").forEach((n) => n.classList.remove("on"));
+    b.classList.add("on");
+    archDetail.innerHTML = "<h3>" + item[0] + "</h3><p><code>" + item[1] + "</code></p><p>" + item[2] + "</p>";
+  };
+  nodes.appendChild(b);
+  if (i === 2) b.click();
+});
+
+let step = 0;
+const pills = $("#pills");
+const stage = $("#stage");
+function renderStep() {
+  pills.innerHTML = "";
+  STEPS.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.className = "step-pill" + (i === step ? " on" : "");
+    b.textContent = (i + 1) + ". " + s[0];
+    b.onclick = () => { step = i; renderStep(); };
+    pills.appendChild(b);
+  });
+  stage.innerHTML = "<h3>第 " + (step + 1) + " 步 · " + STEPS[step][0] + "</h3><p>" + STEPS[step][1] + "</p>";
+}
+$("#prev").onclick = () => { step = (step + STEPS.length - 1) % STEPS.length; renderStep(); };
+$("#next").onclick = () => { step = (step + 1) % STEPS.length; renderStep(); };
+renderStep();
+
+const flowTabs = $("#flow-tabs");
+const flow = $("#flow");
+function renderFlow(name) {
+  flowTabs.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.textContent === name));
+  flow.innerHTML = "<h3>" + name + "</h3><p>" + FLOWS[name] + "</p>";
+}
+Object.keys(FLOWS).forEach((name) => {
+  const b = document.createElement("button");
+  b.textContent = name;
+  b.onclick = () => renderFlow(name);
+  flowTabs.appendChild(b);
+});
+renderFlow("划词");
+
+const fileList = $("#file-list");
+const fileDetail = $("#file-detail");
+FILES.forEach((f, i) => {
+  const b = document.createElement("button");
+  b.textContent = f[0];
+  b.onclick = () => {
+    fileList.querySelectorAll("button").forEach((x) => x.classList.remove("on"));
+    b.classList.add("on");
+    fileDetail.innerHTML = "<h3>" + f[0] + "</h3><p>" + f[1] + "</p>";
+  };
+  fileList.appendChild(b);
+  if (i === 0) b.click();
+});
+
+const ORDER = ["overview", "arch", "agent", "tools", "input", "ui", "map"];
+const LINES = {
+  overview: "这是 AI 浏览器助手。它住在 Chrome 或 Edge 的侧边栏里，用法接近 Kimi，但模型由你自己配。DeepSeek、Kimi、通义、OpenRouter，或者本机的 Ollama，只要兼容 OpenAI 的聊天接口就能接。",
+  arch: "插件分成四块。网页里只有一个划词工具栏。后台脚本只负责打开侧边栏，以及把选中的文字交过去。真正的对话和 Agent 循环跑在侧边栏页面里。模型在外面，网页则被脚本和调试接口操作。",
+  agent: "你发出一句话，侧边栏带上当前页面和时间去问模型。模型只回答，就直接显示。它如果要搜索、打开网页或点击，插件按审批设置决定要不要先问你，执行完把结果交回去，再问下一轮。最多二十五轮。结束时断开调试，黄条就会消失。",
+  tools: "读网页和搜索用注入脚本，不会出现调试黄条。点击、输入、按键和截图才用调试协议，网页收到的是真实操作。模型打开的页面会放进青色的 AI 分组。",
+  input: "选中文字会出现翻译、解释和问问 AI。问问 AI 打开侧边栏，把这段话放在输入框上方。输入 @ 可以选择当前窗口的标签页。回形针可以加图片和文件。文件在本地抽成文字再发给模型，所以换哪家都能用。",
+  ui: "模型往外写字的时候，只有滚动条在最底下才跟着往下走。你往上翻，页面就停住。设置里可以换主题、缩放界面、给划词拉黑名单，也能查 DeepSeek、Kimi 和 OpenRouter 的余额。",
+  map: "源码主要在 entrypoints 和 lib。开发时运行 pnpm dev。自己用就 pnpm build，然后在扩展管理页加载 output 里的 chrome-mv3 目录。"
+};
+
+let timer = null;
+function play() {
+  document.body.classList.add("playing");
+  let i = 0;
+  const tick = () => {
+    const id = ORDER[i];
+    show(id);
+    $("#caption").textContent = LINES[id];
+    if (id === "agent") { step = Math.min(i === 0 ? 0 : step, STEPS.length - 1); }
+    i++;
+    if (i < ORDER.length) timer = setTimeout(tick, 9000);
+    else window.__guideDone = true;
+  };
+  tick();
+}
+$("#play").onclick = play;
+window.__show = show;
+window.__setStep = (n) => { step = n; renderStep(); };
+window.__setFlow = renderFlow;
+window.__LINES = LINES;
+if (new URLSearchParams(location.search).has("autoplay")) play();
+</script>
+</body>
+</html>
